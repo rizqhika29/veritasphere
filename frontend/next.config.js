@@ -5,7 +5,7 @@
 // deploy values so a missing/empty dashboard var can never ship an unconfigured
 // build (steward finding: "CONTRACT NOT CONFIGURED" after deploy).
 const FALLBACKS = {
-  NEXT_PUBLIC_CONTRACT_ADDRESS: "0x2C15F9E7822Aa78c6940Dd4abC246b86849dEC8A",
+  NEXT_PUBLIC_CONTRACT_ADDRESS: "0x3bA32333dC81E1Ee14aD972Dbf513F5F63c20e9B",
   NEXT_PUBLIC_RPC_URL: "https://studio.genlayer.com/api",
   NEXT_PUBLIC_CHAIN: "studionet",
 };

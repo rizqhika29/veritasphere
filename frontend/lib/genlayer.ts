@@ -170,7 +170,8 @@ export async function readLeaderboard(limit: number = 20, offset: number = 0): P
   return dec(r) as { total: number; entries: LeaderRow[] };
 }
 
-// ---- writes (need wallet provider from popup, v1.1.8 API: no fee estimation) ----
+// ---- writes (need wallet provider from popup) ----
+// Fee model: on fee-charging deployments, estimate and pass fees with the write.
 // Issue 6b: wait for TRUE finalization. leader_receipt.exec can be SUCCESS
 // within ~60s while consensus is still open (validators can still disagree).
 // The user-visible "done" signal must be statusName === FINALIZED (proven on
@@ -220,14 +221,23 @@ async function writeWithWallet(
       ? { account: provider as never }
       : { account: walletAddress as `0x${string}`, provider: provider as never }),
   });
-  const txId = (await rpcGate(() =>
-    client.writeContract({
-      address: CONTRACT_ADDRESS as `0x${string}`,
-      functionName,
-      args: args as never[],
-      value: 0n,
-    })
-  )) as unknown as string;
+  const writeReq = {
+    address: CONTRACT_ADDRESS as `0x${string}`,
+    functionName,
+    args: args as never[],
+    value: 0n,
+  };
+  const txId = (await rpcGate(async () => {
+    const c = client as unknown as {
+      estimateTransactionFeesForWrite?: (r: unknown) => Promise<{ distribution: unknown; feeValue: unknown }>;
+      writeContract: (r: unknown) => Promise<unknown>;
+    };
+    if (typeof c.estimateTransactionFeesForWrite === "function") {
+      const est = await c.estimateTransactionFeesForWrite(writeReq);
+      return c.writeContract({ ...writeReq, fees: { distribution: est.distribution, feeValue: est.feeValue } });
+    }
+    return c.writeContract(writeReq);
+  })) as unknown as string;
   // Poll until FINALIZED (not just leader-exec): consensus can still flip
   // after the leader succeeds. ok = FINALIZED && exec SUCCESS — never
   // overclaim on a still-open consensus window.
@@ -262,4 +272,52 @@ export async function appealCancellationLive(provider: unknown, walletAddress: s
 
 export async function withdrawLive(provider: unknown, walletAddress: string, amountWei: string, to: string) {
   return writeWithWallet(provider, walletAddress, "withdraw", [amountWei, to]);
+}
+
+export async function verifyEvidenceLive(provider: unknown, walletAddress: string, id: number) {
+  return writeWithWallet(provider, walletAddress, "verify_evidence", [id]);
+}
+
+export type AuditRow = {
+  seq: number;
+  actor: string;
+  action: string;
+  entry_id: number;
+  detail: string;
+};
+
+export async function readAudit(offset: number = 0, limit: number = 20): Promise<{ total: number; entries: AuditRow[] }> {
+  const r = await rpcRead(`get_audit:${offset}:${limit}`, 10000, () =>
+    getReadClient().readContract({
+      address: CONTRACT_ADDRESS as `0x${string}`,
+      functionName: "get_audit",
+      args: [offset, limit],
+      transactionHashVariant: TransactionHashVariant.LATEST_FINAL,
+    })
+  );
+  return dec(r) as { total: number; entries: AuditRow[] };
+}
+
+export async function readOwner(): Promise<string> {
+  const r = await rpcRead("get_owner", 30000, () =>
+    getReadClient().readContract({
+      address: CONTRACT_ADDRESS as `0x${string}`,
+      functionName: "get_owner",
+      args: [],
+      transactionHashVariant: TransactionHashVariant.LATEST_FINAL,
+    })
+  );
+  return String(dec(r));
+}
+
+export async function readContributorStats(contributor: string): Promise<{ submitted: number; accepted: number }> {
+  const r = await rpcRead(`get_contributor_stats:${contributor.toLowerCase()}`, 15000, () =>
+    getReadClient().readContract({
+      address: CONTRACT_ADDRESS as `0x${string}`,
+      functionName: "get_contributor_stats",
+      args: [contributor],
+      transactionHashVariant: TransactionHashVariant.LATEST_FINAL,
+    })
+  );
+  return dec(r) as { submitted: number; accepted: number };
 }

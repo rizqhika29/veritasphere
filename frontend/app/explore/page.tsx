@@ -6,6 +6,7 @@ import { GhostButton } from "@/components/ui/button";
 import { isConfigured, readAll, readTopics, type EntryCard } from "@/lib/genlayer";
 
 const CONFIGURED = isConfigured();
+const PAGE_SIZE = 50;
 
 export default function Explore() {
   const [q, setQ] = useState("");
@@ -14,18 +15,41 @@ export default function Explore() {
   const [total, setTotal] = useState(0);
   const [topics, setTopics] = useState<string[]>([]);
   const [err, setErr] = useState("");
+  const [loadingMore, setLoadingMore] = useState(false);
+
+  async function loadInitial() {
+    if (!CONFIGURED) return;
+    try {
+      const [all, tps] = await Promise.all([readAll(1, PAGE_SIZE), readTopics()]);
+      setLive(all.entries);
+      setTotal(all.total);
+      setTopics(tps);
+      setErr("");
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+  }
 
   useEffect(() => {
-    (async () => {
-      if (!CONFIGURED) return;
-      try {
-        const [all, tps] = await Promise.all([readAll(1, 50), readTopics()]);
-        setLive(all.entries);
-        setTotal(all.total);
-        setTopics(tps);
-      } catch (e) { setErr((e as Error).message); }
-    })();
+    loadInitial();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  async function loadMore() {
+    if (!live || loadingMore) return;
+    const nextOffset = live.length + 1;
+    if (nextOffset > total) return;
+    setLoadingMore(true);
+    try {
+      const more = await readAll(nextOffset, PAGE_SIZE);
+      setLive((prev) => [...(prev ?? []), ...more.entries]);
+      setTotal(more.total);
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setLoadingMore(false);
+    }
+  }
 
   const list = useMemo(() => {
     const src = live ?? [];
@@ -37,6 +61,8 @@ export default function Explore() {
     });
   }, [live, q, topic]);
 
+  const canLoadMore = live !== null && live.length < total;
+
   return (
     <div className="max-w-6xl mx-auto px-6 py-14 space-y-5">
       <div className="flex items-end justify-between gap-4 flex-wrap">
@@ -44,7 +70,9 @@ export default function Explore() {
           <h1 className="text-4xl font-light italic">Explore base</h1>
           <p className="text-white/60 text-sm">
             {CONFIGURED
-              ? live ? `Live · ${total} total entries on-chain.` : "Loading on-chain entries..."
+              ? live
+                ? `Live · showing ${live.length} of ${total} entries on-chain.`
+                : "Loading on-chain entries..."
               : "Set NEXT_PUBLIC_CONTRACT_ADDRESS (frontend/.env) untuk live reads."}
           </p>
         </div>
@@ -65,7 +93,7 @@ export default function Explore() {
       <div className="grid md:grid-cols-2 gap-4">
         {list.map((e) => (
           <Card key={e.id}>
-            <Badge tone={e.status === "ACCEPTED" ? "green" : e.status === "PENDING" ? "yellow" : "red"}>
+            <Badge tone={e.status === "ACCEPTED" ? "green" : e.status === "PENDING" ? "yellow" : e.status === "CANCELLED" ? "slate" : "red"}>
               {e.status} · score {e.score}
             </Badge>
             <h3 className="mt-2">{e.title}</h3>
@@ -74,6 +102,13 @@ export default function Explore() {
           </Card>
         ))}
       </div>
+      {canLoadMore && (
+        <div className="flex justify-center pt-2">
+          <GhostButton onClick={loadMore} disabled={loadingMore}>
+            {loadingMore ? "Loading..." : `Load more (${live!.length}/${total})`}
+          </GhostButton>
+        </div>
+      )}
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { Card, Badge } from "@/components/ui/card";
 import { Button, GhostButton } from "@/components/ui/button";
 import {
   isConfigured, readStats, readValidationResult,
-  validateContributionLive, cancelPendingLive, appealCancellationLive,
+  validateContributionLive, cancelPendingLive, appealCancellationLive, verifyEvidenceLive,
   type ValidationResult,
 } from "@/lib/genlayer";
 import { getActiveWallet } from "@/components/WalletConnect";
@@ -52,7 +52,7 @@ export default function Entry({ params }: { params: { id: string } }) {
     return () => clearInterval(t);
   }, [v?.status, load]);
 
-  async function act(kind: "validate" | "cancel" | "appeal") {
+  async function act(kind: "validate" | "cancel" | "appeal" | "verify") {
     const { address, provider } = getActiveWallet();
     if (!address || !provider) { setLog("Connect wallet dulu via popup kanan atas."); return; }
     setBusy(true);
@@ -62,8 +62,10 @@ export default function Entry({ params }: { params: { id: string } }) {
         : kind === "cancel"
           // owner must supply a justification; contributor (non-owner) may pass ""
           ? await cancelPendingLive(provider, address, id, justification)
-          // appeal requires a recorded reason (min 10 chars) from the contributor
-          : await appealCancellationLive(provider, address, id, justification);
+          : kind === "appeal"
+            // appeal requires a recorded reason (min 10 chars) from the contributor
+            ? await appealCancellationLive(provider, address, id, justification)
+            : await verifyEvidenceLive(provider, address, id);
       setLog(`${kind}(${id}) → ok=${r.ok} ${r.status} tx=${r.txId}`);
       await load();
     } catch (e) { setLog(`${kind} failed: ${(e as Error).message}`); }
@@ -139,9 +141,17 @@ export default function Entry({ params }: { params: { id: string } }) {
               )}
               <p><span className="text-white/50">Committed reward (wei):</span> {d.committed_reward}</p>
               <p><span className="text-white/50">Settled reward:</span> {d.settled_reward}</p>
+              {d.evidence_hash && live && (
+                <div className="pt-2">
+                  <GhostButton disabled={busy} onClick={() => act("verify")}>
+                    {busy ? "Working..." : "Verify evidence on-chain"}
+                  </GhostButton>
+                  <p className="text-white/35 text-xs mt-2">Re-fetches the source URL on-chain and compares it to the settlement commitment (MATCH / CHANGED / UNAVAILABLE).</p>
+                </div>
+              )}
             </div>
           </Card>
-          <p className="text-white/40 text-xs">read: get_validation_result({id}) · write: validate_contribution / cancel_pending</p>
+          <p className="text-white/40 text-xs">read: get_validation_result({id}) · write: validate_contribution / cancel_pending / appeal_cancellation / verify_evidence</p>
         </>
       )}
       <div className="pt-2"><Link href="/explore" className="text-cyan-300 text-sm">← Back to explore</Link></div>

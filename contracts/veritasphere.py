@@ -956,6 +956,10 @@ Return JSON only: {{"summary": "...", "score": 0-10, "is_relevant": true/false, 
         }
 
     @gl.public.view
+    def get_owner(self) -> str:
+        return str(self.owner)
+
+    @gl.public.view
     def get_audit(self, offset: u32, limit: u32) -> dict:
         total = len(self.audit_log)
         start = int(offset) if int(offset) >= 0 else 0

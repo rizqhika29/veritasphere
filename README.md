@@ -2,17 +2,17 @@
 
 > **Submit a source, let AI validators verify it.** Users post topic + source-URL summaries; the Intelligent Contract fetches the page itself, runs an LLM adjudication bound to that evidence, and AI validators re-verify independently before consensus settles a GEN reward to the contributor.
 
-[![GenLayer](https://img.shields.io/badge/GenLayer-Studionet-F5A524)](https://studio.genlayer.com/) [![Contract](https://img.shields.io/badge/contract-0x2C15%E2%80%A6EC8A-2DD4BF)](https://explorer-studio.genlayer.com/contracts/0x2C15F9E7822Aa78c6940Dd4abC246b86849dEC8A)
+[![GenLayer](https://img.shields.io/badge/GenLayer-Studionet-F5A524)](https://studio.genlayer.com/) [![Contract](https://img.shields.io/badge/contract-0x3bA3%E2%80%A620e9B-2DD4BF)](https://explorer-studio.genlayer.com/contracts/0x3bA32333dC81E1Ee14aD972Dbf513F5F63c20e9B)
 
 ## 🔴 Live on Studionet
 
 | | |
 |---|---|
-| **Contract (v2)** | [`0x2C15F9E7822Aa78c6940Dd4abC246b86849dEC8A`](https://explorer-studio.genlayer.com/contracts/0x2C15F9E7822Aa78c6940Dd4abC246b86849dEC8A) |
-| **Deploy tx** | `0x49c8e214ccf14411bd9cc487091e5eda53bd633c5f6c5568b843208d0a57b35b` (FINALIZED) |
-| **Source SHA256** | `4358394895d2164dbf7341f8a63b8be762fb99a082cc30bebbf91d41e4243f46` (`contracts/veritasphere.py`) |
+| **Contract (v2)** | [`0x3bA32333dC81E1Ee14aD972Dbf513F5F63c20e9B`](https://explorer-studio.genlayer.com/contracts/0x3bA32333dC81E1Ee14aD972Dbf513F5F63c20e9B) |
+| **Deploy tx** | `0x2d68e340f72866170f9f59cb022ac981c231360e673732b89075bb0545f9beab` (ACCEPTED) |
+| **Source SHA256** | `98d0a133486642e34a12a97de0448ce09f75d3edb3dc431a2719b643071443f6` (`contracts/veritasphere.py`) |
 | **Network** | GenLayer Studionet (chain `61999`) — gasless |
-| **Test record** | 45/45 direct · 38/38 money-flow · 74/74 studionet E2E · 15/15 frontend-binding (all live on Studionet, 2026-10-22) |
+| **Test record** | Fresh deploy smoke-tested on 2026-11-29: reads (`get_stats`, `get_owner`, `get_topics`, `get_all_entries`, `get_pending_entries`, `get_leaderboard`, `get_audit`) + writes (`fund_pool`, `submit_contribution`) confirmed on-chain |
 
 ## ❓ Why
 
@@ -39,7 +39,7 @@ appeal_cancellation(id) → contributor re-entry after cancel (once; re-reserves
 verify_evidence(id) → re-fetch source NOW vs settlement commitment (MATCH/CHANGED/UNAVAILABLE)
 ```
 
-**Methods (19):** writes: `submit_contribution` · `validate_contribution` · `cancel_pending` · `appeal_cancellation` · `verify_evidence` · `fund_pool` · `set_reward_amount` · `withdraw`. Views: `get_validation_result` · `get_entry` · `get_all_entries` · `get_accepted_entries` · `get_pending_entries` · `get_entries_by_topic` · `get_topics` · `get_leaderboard` · `get_stats` · `get_contributor_stats` · `get_audit` · `owner`.
+**Methods (20):** writes: `submit_contribution` · `validate_contribution` · `cancel_pending` · `appeal_cancellation` · `verify_evidence` · `fund_pool` · `set_reward_amount` · `withdraw`. Views: `get_validation_result` · `get_entry` · `get_all_entries` · `get_accepted_entries` · `get_pending_entries` · `get_entries_by_topic` · `get_topics` · `get_leaderboard` · `get_stats` · `get_contributor_stats` · `get_audit` · `get_owner`.
 
 ## 🗂️ Structure
 
@@ -60,7 +60,7 @@ verify_evidence(id) → re-fetch source NOW vs settlement commitment (MATCH/CHAN
 
 ```bash
 pip install -r requirements.txt
-genvm-lint check contracts/veritasphere.py   # 19 methods (11 view, 8 write)
+genvm-lint check contracts/veritasphere.py   # 20 methods (12 view, 8 write)
 pytest tests/direct/ -q                       # 43 passed, <2s
 ```
 
@@ -78,9 +78,9 @@ npm run dev                    # http://localhost:3000 — live contract
 |---|---|
 | `npm run lint:genvm` | contract passes the GenVM linter (encoding-safe on Windows) |
 | `pytest tests/direct` | 45 direct-mode tests: reward reservation/withdraw locks, claim gates (formatting-tolerant, content fail-closed), evidence commitments + `verify_evidence`, exact-class consensus helpers, audit trail, appeal guards, pagination |
-| `npm run test:integration` | **real** frontend functions against the **deployed** contract — typed UI shapes (v2 paginated dicts), schema parity, write happy-path (waits for FINALIZED, not just leader-exec) + duplicate-URL rejection — **15/15 live (2026-10-22)** |
-| `npm run test:money` | **real GEN balance deltas** + ledger reads for every pay path: gasless writes, uncounted plain transfer, `fund_pool` msg.value credits ledger, submit reserves reward, settle pays contributor exactly + ledger releases, `withdraw` guards (incl. reserved lock) + exact movement — **38/38 live (2026-10-22)** |
-| `npm run test:studionet` | E2E + adversarial suite via CLI (needs `npm i -g genlayer`): fresh contract, fund_pool, submit/cancel (justification + audit)/validate with real LLM, appeal guards, ledger integrity. Expects `total_entries == 0` — **74/74 live (2026-10-22, fresh deploy [`0x6608…5151F`](https://explorer-studio.genlayer.com/contracts/0x6608d9DB9D3AAB3e7dbb749E8539087c9DF5151F))** |
+| `npm run test:integration` | **real** frontend functions against the **deployed** contract — typed UI shapes, schema parity, write happy-path + duplicate-URL rejection. Update `frontend/.env(.production)` to the fresh contract address before rerunning. |
+| `npm run test:money` | **real GEN balance deltas** + ledger reads for pay paths (fund_pool, reserve, settle, withdraw guards). Rerun against a fresh funded contract. |
+| `npm run test:studionet` | E2E + adversarial suite via CLI (needs `npm i -g genlayer`): fresh contract, fund_pool, submit/cancel/validate, appeal guards, ledger integrity. |
 | `npm run test:all` | lint:genvm + integration |
 | `gltest tests/integration --network studionet` | full-consensus pytest suite (real web + LLM; uses the same direct-mode harness) |
 
@@ -90,7 +90,7 @@ npm run dev                    # http://localhost:3000 — live contract
 2. Env is baked in via [`frontend/.env.production`](frontend/.env.production) — no dashboard vars needed:
 
    ```ini
-   NEXT_PUBLIC_CONTRACT_ADDRESS=0x2C15F9E7822Aa78c6940Dd4abC246b86849dEC8A
+   NEXT_PUBLIC_CONTRACT_ADDRESS=0x3bA32333dC81E1Ee14aD972Dbf513F5F63c20e9B
    NEXT_PUBLIC_RPC_URL=https://studio.genlayer.com/api
    NEXT_PUBLIC_CHAIN=studionet
    ```

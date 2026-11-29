@@ -14,12 +14,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install genvm linter
-        run: python -m pip install genvm-linter
+      - name: Install deps
+        run: python -m pip install -r requirements.txt
       - name: Lint contract
         run: python -c "from genvm_linter.cli import main; import sys; sys.exit(main() or 0)" check contracts/veritasphere.py
-      - name: Install test deps
-        run: python -m pip install genlayer-test pytest
       - name: Direct-mode tests (mocked web/LLM — no network)
         env:
           PYTHONIOENCODING: utf-8

@@ -21,6 +21,7 @@ jobs:
       - name: Direct-mode tests (mocked web/LLM — no network)
         env:
           PYTHONIOENCODING: utf-8
+          GENVM_VERSION: v0.2.12
         run: python -m pytest tests/direct/ -q
 
   frontend:

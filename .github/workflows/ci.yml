@@ -18,10 +18,27 @@ jobs:
         run: python -m pip install -r requirements.txt
       - name: Lint contract
         run: python -c "from genvm_linter.cli import main; import sys; sys.exit(main() or 0)" check contracts/veritasphere.py
+      - name: Prepare gltest GenVM artifact cache
+        run: |
+          python - <<'PY'
+          import pathlib, urllib.request, shutil
+          cache = pathlib.Path.home() / '.cache' / 'gltest-direct'
+          cache.mkdir(parents=True, exist_ok=True)
+          # gltest 0.29.2 picks newest cached genvm-universal-*.tar.xz and only
+          # falls back to GitHub latest when cache is empty. Pre-cache v0.2.12,
+          # which contains the py-genlayer runner hash used by this contract.
+          dest = cache / 'genvm-universal-v0.2.12.tar.xz'
+          if not dest.exists():
+              url = 'https://github.com/genlayerlabs/genvm/releases/download/v0.2.12/genvm-universal.tar.xz'
+              print('Downloading', url)
+              req = urllib.request.Request(url, headers={'User-Agent': 'gltest-direct'})
+              with urllib.request.urlopen(req, timeout=300) as r, open(dest, 'wb') as f:
+                  shutil.copyfileobj(r, f)
+          print('cached', dest)
+          PY
       - name: Direct-mode tests (mocked web/LLM — no network)
         env:
           PYTHONIOENCODING: utf-8
-          GENVM_VERSION: v0.2.12
         run: python -m pytest tests/direct/ -q
 
   frontend:

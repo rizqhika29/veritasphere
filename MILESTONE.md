@@ -1,70 +1,75 @@
 # Milestone Improvement — Veritasphere v2.1
 
-Dokumen ini menyiapkan paket improvement yang dapat diajukan sebagai **Milestone**: pekerjaan baru yang jelas di atas versi yang sudah ada, dengan perubahan yang bisa diverifikasi.
+This document prepares an improvement package that can be submitted as a **Milestone**: clear new work beyond the already-accepted version, with verifiable changes.
 
-## Ringkasan Milestone
+## Milestone Summary
 
-**Tema:** Evidence verification & transparency UX + contract/view parity hardening.
+**Theme:** Evidence verification & transparency UX + contract/view parity hardening.
 
-Milestone ini menambah kemampuan yang sudah ada di kontrak v2 menjadi **terekspos end-to-end di frontend**, memperbaiki inkonsistensi dokumentasi/kontrak, dan meningkatkan auditability bagi user.
+This milestone exposes existing v2 contract capabilities **end-to-end in the frontend**, fixes contract/documentation parity, and improves auditability for users.
 
-## Apa yang ditingkatkan
+## What Was Improved
 
-### 1) Evidence drift verification di UI (major feature exposure)
-- **Sebelum:** Kontrak punya `verify_evidence(id)` tetapi frontend belum punya binding/aksi UI.
-- **Sesudah:** 
-  - `frontend/lib/genlayer.ts` menambah `verifyEvidenceLive(...)`.
-  - `frontend/app/entry/[id]/page.tsx` menambah tombol **"Verify evidence on-chain"** untuk entry yang sudah memiliki `evidence_hash`.
-  - User mendapat status transaksi on-chain setelah verifikasi; kontrak membandingkan hash konten sumber saat settlement vs fetch saat ini (MATCH / CHANGED / UNAVAILABLE).
+### 1) Evidence drift verification in the UI (major feature exposure)
+- **Before:** The contract had `verify_evidence(id)`, but the frontend had no binding/action UI.
+- **After:**
+  - `frontend/lib/genlayer.ts` adds `verifyEvidenceLive(...)`.
+  - `frontend/app/entry/[id]/page.tsx` adds a **"Verify evidence on-chain"** button for entries with an `evidence_hash`.
+  - The user gets on-chain transaction status after verification; the contract compares the source content hash at settlement vs. the current fetch (MATCH / CHANGED / UNAVAILABLE).
 
 ### 2) Transparency bindings: audit, owner, contributor stats
-- **Sebelum:** `get_audit`, `get_contributor_stats` ada di kontrak; `owner` disebut di README tapi tidak ada view method eksplisit.
-- **Sesudah:**
-  - Kontrak menambah `get_owner()` view (12 view / 8 write, total 20 methods).
-  - Frontend binding menambah `readAudit`, `readOwner`, `readContributorStats`.
-  - Frontend integration parity test diperluas untuk mencakup binding baru.
+- **Before:** `get_audit` and `get_contributor_stats` existed in the contract; `owner` was mentioned in README but there was no explicit view method.
+- **After:**
+  - Contract adds `get_owner()` view (12 views / 8 writes, 20 methods total).
+  - Frontend bindings add `readAudit`, `readOwner`, `readContributorStats`.
+  - Frontend integration parity tests were expanded to cover the new bindings.
 
 ### 3) Explore & Leaderboard pagination (UX/scale improvement)
-- **Sebelum:** Explore memuat 50 entri pertama; Leaderboard memuat 20 pertama, tanpa load more.
-- **Sesudah:**
-  - Explore punya `Load more` dengan offset pagination (`readAll(offset, limit)`).
-  - Leaderboard punya `Load more` dengan offset pagination (`readLeaderboard(limit, offset)`).
-  - UI menampilkan progress `showing X of Y`.
+- **Before:** Explore loaded the first 50 entries; Leaderboard loaded the first 20, with no load more.
+- **After:**
+  - Explore has `Load more` with offset pagination (`readAll(offset, limit)`).
+  - Leaderboard has `Load more` with offset pagination (`readLeaderboard(limit, offset)`).
+  - UI shows progress `showing X of Y`.
 
-### 4) How-it-works diperbarui ke alur v2 yang sebenarnya
-- **Sebelum:** Penjelasan masih ringkas dan tidak mencakup reservation, claim-level verification, evidence commitment, appeal, dan verify evidence.
-- **Sesudah:** Halaman menjelaskan 4 tahap: reward reserved at submit, AI+consensus claim verification, exact one-time settlement, escape hatches + evidence drift verification.
+### 4) How-it-works updated to the actual v2 flow
+- **Before:** The explanation was brief and did not cover reservation, claim-level verification, evidence commitment, appeal, and verify evidence.
+- **After:** The page explains 4 stages: reward reserved at submit, AI+consensus claim verification, exact one-time settlement, escape hatches + evidence drift verification.
 
-### 5) Dokumentasi & test alignment
-- README diperbarui: method count `20 (12 view, 8 write)`, `owner` -> `get_owner`.
-- Frontend binding test menambah audit/owner/contributor stats checks.
-- Schema parity test dibuat sadar-deploy: `get_owner` ditandai `PENDING_DEPLOY_FNS` agar tidak false-fail terhadap kontrak live lama sebelum redeploy.
+### 5) Documentation & test alignment
+- README updated: method count `20 (12 view, 8 write)`, `owner` -> `get_owner`.
+- Frontend binding test adds audit/owner/contributor stats checks.
+- Schema parity test is deploy-aware: `get_owner` is marked `PENDING_DEPLOY_FNS` so it does not false-fail against the old live contract before redeploy.
 
-## File yang berubah
+## Fresh Studionet Deploy
 
-| File | Jenis perubahan |
+- **Contract:** `0x3bA32333dC81E1Ee14aD972Dbf513F5F63c20e9B`
+- **Deploy tx:** `0x2d68e340f72866170f9f59cb022ac981c231360e673732b89075bb0545f9beab` (ACCEPTED)
+- **Source SHA256:** `98d0a133486642e34a12a97de0448ce09f75d3edb3dc431a2719b643071443f6`
+- **Constructor:** `reward_amount = 100000000000000000` (0.1 GEN)
+
+## Changed Files
+
+| File | Change |
 |---|---|
-| `contracts/veritasphere.py` | Menambah view `get_owner()` |
-| `frontend/lib/genlayer.ts` | Menambah `verifyEvidenceLive`, `readAudit`, `readOwner`, `readContributorStats`, tipe `AuditRow` |
-| `frontend/app/entry/[id]/page.tsx` | Menambah aksi `verify_evidence`, tombol UI, copy penjelasan, footer method list |
-| `frontend/app/explore/page.tsx` | Pagination/load more, status CANCELLED badge tone, progress count |
+| `contracts/veritasphere.py` | Added `get_owner()` view |
+| `frontend/lib/genlayer.ts` | Added `verifyEvidenceLive`, `readAudit`, `readOwner`, `readContributorStats`, `AuditRow`; fee-aware write estimation |
+| `frontend/app/entry/[id]/page.tsx` | Added `verify_evidence` action, UI button, explanation copy, method list footer |
+| `frontend/app/explore/page.tsx` | Pagination/load more, CANCELLED badge tone, progress count |
 | `frontend/app/leaderboard/page.tsx` | Pagination/load more, progress count |
-| `frontend/app/how-it-works/page.tsx` | Rewrite konten agar sesuai v2: reservation, claims, evidence commitment, appeal, verify evidence |
-| `frontend/tests/integration/frontend-binding.test.ts` | FRONTEND_FNS diperluas; schema parity toleran untuk pending deploy; test audit/owner/contributor stats |
-| `README.md` | Method count/list update |
+| `frontend/app/how-it-works/page.tsx` | Rewritten content for v2: reservation, claims, evidence commitment, appeal, verify evidence |
+| `frontend/tests/integration/frontend-binding.test.ts` | Expanded FRONTEND_FNS; deploy-aware schema parity; audit/owner/contributor stats test |
+| `frontend/scripts/smoke-fresh.mjs` | Fresh-contract read/write smoke script |
+| `frontend/.env.production`, `.env.example`, `next.config.js` | Updated to fresh contract address |
+| `README.md` | Fresh contract metadata, method count/list update |
 
-## Diff ringkas (perubahan kunci)
+## Key Diff Summary
 
 ### `contracts/veritasphere.py`
 ```diff
 @@
      @gl.public.view
      def get_contributor_stats(self, contributor: str) -> dict:
-         addr = self._as_address(contributor)
-         return {
-             "submitted": int(self.submitted_count.get(addr, u32(0))),
-             "accepted": int(self.accepted_count.get(addr, u32(0))),
-         }
+         ...
 +
 +    @gl.public.view
 +    def get_owner(self) -> str:
@@ -73,94 +78,53 @@ Milestone ini menambah kemampuan yang sudah ada di kontrak v2 menjadi **terekspo
 
 ### `frontend/lib/genlayer.ts`
 ```diff
-@@
- export async function withdrawLive(provider: unknown, walletAddress: string, amountWei: string, to: string) {
-   return writeWithWallet(provider, walletAddress, "withdraw", [amountWei, to]);
- }
-+
-+export async function verifyEvidenceLive(provider: unknown, walletAddress: string, id: number) {
-+  return writeWithWallet(provider, walletAddress, "verify_evidence", [id]);
-+}
-+
++export async function verifyEvidenceLive(provider: unknown, walletAddress: string, id: number) { ... }
 +export type AuditRow = { seq: number; actor: string; action: string; entry_id: number; detail: string; };
-+export async function readAudit(offset = 0, limit = 20): Promise<{ total: number; entries: AuditRow[] }> { ... get_audit ... }
++export async function readAudit(offset = 0, limit = 20) { ... get_audit ... }
 +export async function readOwner(): Promise<string> { ... get_owner ... }
-+export async function readContributorStats(contributor: string): Promise<{ submitted: number; accepted: number }> { ... }
++export async function readContributorStats(contributor: string) { ... get_contributor_stats ... }
++// writeWithWallet: estimateTransactionFeesForWrite + fees when available
 ```
 
 ### `frontend/app/entry/[id]/page.tsx`
 ```diff
-@@
--import {
--  isConfigured, readStats, readValidationResult,
--  validateContributionLive, cancelPendingLive, appealCancellationLive,
--  type ValidationResult,
--} from "@/lib/genlayer";
-+import {
-+  isConfigured, readStats, readValidationResult,
-+  validateContributionLive, cancelPendingLive, appealCancellationLive, verifyEvidenceLive,
-+  type ValidationResult,
-+} from "@/lib/genlayer";
-@@
--  async function act(kind: "validate" | "cancel" | "appeal") {
-+  async function act(kind: "validate" | "cancel" | "appeal" | "verify") {
-@@
--        : await appealCancellationLive(provider, address, id, justification);
-+        : kind === "appeal"
-+          ? await appealCancellationLive(provider, address, id, justification)
-+          : await verifyEvidenceLive(provider, address, id);
-@@
-+              {d.evidence_hash && live && (
-+                <div className="pt-2">
-+                  <GhostButton disabled={busy} onClick={() => act("verify")}>
-+                    {busy ? "Working..." : "Verify evidence on-chain"}
-+                  </GhostButton>
-+                  <p className="text-white/35 text-xs mt-2">
-+                    Re-fetches the source URL on-chain and compares it to the settlement commitment (MATCH / CHANGED / UNAVAILABLE).
-+                  </p>
-+                </div>
-+              )}
++ import verifyEvidenceLive
++ act(kind: "validate" | "cancel" | "appeal" | "verify")
++ "Verify evidence on-chain" button + explanation (MATCH/CHANGED/UNAVAILABLE)
 ```
 
 ### `frontend/app/explore/page.tsx` & `leaderboard/page.tsx`
 ```diff
-+ const PAGE_SIZE = ...
-+ async function loadMore()/load(false) { readAll/readLeaderboard(nextOffset...) append rows }
-+ {canLoadMore && <GhostButton>Load more (x/y)</GhostButton>}
++ PAGE_SIZE + loadMore/load(offset) using paginated contract reads
++ "Load more (x/y)" button and showing X of Y progress
 ```
 
-### `README.md`
-```diff
--**Methods (19):** ... · `get_audit` · `owner`.
-+**Methods (20):** ... · `get_audit` · `get_owner`.
--genvm-lint check contracts/veritasphere.py   # 19 methods (11 view, 8 write)
-+genvm-lint check contracts/veritasphere.py   # 20 methods (12 view, 8 write)
-```
-
-## Cara verifikasi
+## Verification
 
 ```bash
 # Contract syntax
 python -m py_compile contracts/veritasphere.py
 
-# GenVM lint (butuh genvm-linter terpasang)
-cd frontend && npm run lint:genvm
+# Frontend typecheck
+cd frontend && npx tsc --noEmit -p tsconfig.json
 
-# Frontend integration bindings (live studionet, butuh .env terkonfigurasi)
-cd frontend && npm run test:integration
-
-# Frontend type/build check (opsional, butuh deps)
-cd frontend && npm run build
+# Fresh-contract smoke test (reads + writes)
+cd frontend && node scripts/smoke-fresh.mjs
 ```
 
-## Catatan deploy
+### Smoke test results (2026-11-29, fresh contract)
+- **Reads OK:** `get_stats`, `get_owner`, `get_topics`, `get_all_entries`, `get_pending_entries`, `get_leaderboard`, `get_audit`.
+- **Writes OK:** `fund_pool` (`0x615a23fd7629bcd256f20eee489a39b720a613be96a53a7da3882f766b7da683`, ACCEPTED/SUCCESS), `submit_contribution` (`0x8e777089202cc9d95a002dfa578695add972289c2372dae48bc850edbf642529`, ACCEPTED/SUCCESS).
+- **Post-write state OK:** `total_entries=1`, `pending_count=1`, `pool_balance=100000000000000000`, `reserved_balance=100000000000000000`, entry #1 PENDING with committed reward.
 
-- `get_owner()` adalah penambahan kontrak di source; kontrak live yang saat ini tercantum di README belum tentu sudah memiliki method ini. 
-- Frontend binding test menandai `get_owner` sebagai `PENDING_DEPLOY_FNS` agar parity check tetap informatif sebelum redeploy.
-- Setelah redeploy kontrak baru, hapus `get_owner` dari `PENDING_DEPLOY_FNS` dan update alamat kontrak/env.
+## Deploy Notes
 
-## Nilai Milestone (mengacu pada kriteria)
+- `get_owner()` is added in source; the old live contract did not have it. Frontend binding test marks `get_owner` as `PENDING_DEPLOY_FNS` for deploy-aware parity checks before redeploy.
+- After deploying a new contract, update env addresses and remove `get_owner` from `PENDING_DEPLOY_FNS` if desired.
+- Fee model: genlayer-js 2.x fee estimation is used in write flow (`estimateTransactionFeesForWrite` + `fees`).
 
-- **Meaningful new progress:** expose fitur kontrak v2 yang sebelumnya belum ada di UI (verify evidence), tambah transparency bindings, dan pagination.
-- **Visible change:** ada tombol verify evidence on-chain, load more explore/leaderboard, how-it-works v2, method parity update.
-- **Verifiable:** perubahan ada di source, test binding diperluas, command verifikasi disertakan.
+## Milestone Value
+
+- **Meaningful new progress:** exposes v2 contract capabilities not previously available in UI (verify evidence), adds transparency bindings, and adds pagination.
+- **Visible change:** on-chain evidence verification button, load-more in Explore/Leaderboard, updated How-it-works, updated contract/readme parity.
+- **Verifiable:** source changes, expanded binding tests, smoke script, and verification commands included.
